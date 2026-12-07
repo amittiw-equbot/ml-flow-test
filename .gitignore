@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+# local MLflow server data (Stage 1)
+mlflow.db
+mlruns/
+mlartifacts/
