@@ -62,6 +62,25 @@ To go back to local, run `python setup_mlflow.py local`.
 - **Never put credentials in code.** The server URL and your login live only in `~/.mlflow/settings.ini`,
   outside the repo. On Mac/Linux the script also checks that only you can read that file (`chmod 600`).
 
+## What `train.py` logs (a tour of everything MLflow can record)
+
+| Kind | Call | Where to find it in the UI |
+|---|---|---|
+| Tags | `set_tag`, `set_tags` | Run → Overview → Tags |
+| Datasets | `log_input(mlflow.data.from_pandas(...))` | Run → Overview → Datasets used |
+| Parameters | `log_param`, `log_params` | Run → Overview → Parameters |
+| Metrics (single value) | `log_metric`, `log_metrics` | Run → Overview → Metrics |
+| Metrics per step or epoch | `log_metric(..., step=n)` | Run → Model metrics (line charts) |
+| System metrics (CPU, RAM, disk) | `start_run(log_system_metrics=True)` | Run → System metrics |
+| Plots | `log_figure` | Artifacts → `plots/` |
+| Images | `log_image` | Artifacts → `images/` |
+| Text | `log_text` | Artifacts → `reports/` |
+| JSON or YAML | `log_dict` | Artifacts → `config/` |
+| Tables | `log_table` | Artifacts → `tables/` |
+| Any file or folder | `log_artifact`, `log_artifacts` | Artifacts → `files/` |
+| Model with signature and example input | `mlflow.sklearn.log_model` | Logged models, Artifacts → `model` |
+| Child runs (e.g. a hyperparameter sweep) | `start_run(nested=True)` | Nested under the parent in the runs list |
+
 ## Using this in your own project
 
 Copy sections 1–2 of `train.py` (the git check and the settings loading) to the top of your script.
