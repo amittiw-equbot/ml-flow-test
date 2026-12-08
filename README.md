@@ -33,6 +33,10 @@ python setup_mlflow.py
 It asks for an **experiment name**: use `yourname-sandbox` while learning, and your project's name for real work.
 It saves your settings only after the login works. Run it again any time to switch experiment.
 
+Prefer to fill it in by hand? Copy [`settings.example.ini`](settings.example.ini) to `~/.mlflow/settings.ini`
+(on Windows: `C:\Users\<you>\.mlflow\settings.ini`) and fill in the blanks. Keep it outside the repo,
+because it holds your password.
+
 ## 3. Log your first run
 
 ```bash

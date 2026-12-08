@@ -4,3 +4,5 @@ __pycache__/
 mlflow.db
 mlruns/
 mlartifacts/
+# Filled-in settings hold your password: keep them in ~/.mlflow/, never in the repo
+settings.ini

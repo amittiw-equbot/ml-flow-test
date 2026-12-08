@@ -76,6 +76,7 @@ def trusted_types(model):
 
 # %% DATA shared by the sections below (a binary classification dataset)
 import matplotlib
+
 matplotlib.use("Agg")  # draw plots without opening a window
 import matplotlib.pyplot as plt
 import numpy as np
