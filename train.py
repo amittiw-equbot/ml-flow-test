@@ -18,7 +18,7 @@ commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo_dir, tex
 SETTINGS_FILE = Path.home() / ".mlflow" / "settings.ini"
 
 if not SETTINGS_FILE.is_file():
-    sys.exit(f"Settings file not found: {SETTINGS_FILE}\nCreate it with: python setup_mlflow.py local")
+    sys.exit(f"Settings file not found: {SETTINGS_FILE}\nCreate it with: python setup_mlflow.py")
 # (Skipped on Windows, where file modes don't apply and the home folder is private by default.)
 if os.name != "nt" and SETTINGS_FILE.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO):
     sys.exit(f"{SETTINGS_FILE} can be read by other users. Fix with: chmod 600 {SETTINGS_FILE}")
@@ -39,18 +39,26 @@ if settings.get("mlflow", "username", fallback=""):
 import tempfile
 
 import matplotlib
+
 matplotlib.use("Agg")  # draw plots without opening a window
 import matplotlib.pyplot as plt
-import numpy as np
-import pandas as pd
-
 import mlflow
 import mlflow.sklearn
+import numpy as np
+import pandas as pd
 from mlflow.models import infer_signature
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import (ConfusionMatrixDisplay, accuracy_score, classification_report, confusion_matrix,
-                             f1_score, log_loss, precision_score, recall_score)
+from sklearn.metrics import (
+    ConfusionMatrixDisplay,
+    accuracy_score,
+    classification_report,
+    confusion_matrix,
+    f1_score,
+    log_loss,
+    precision_score,
+    recall_score,
+)
 from sklearn.model_selection import train_test_split
 
 mlflow.set_tracking_uri(tracking_uri)

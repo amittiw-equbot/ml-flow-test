@@ -1,58 +1,46 @@
-# MLflow experiment logging: from your laptop to mlflow.quantumstreetai.com
+# Logging experiments to mlflow.quantumstreetai.com
 
-`train.py` is a small, complete example of how we log experiments: parameters,
-metrics, the model, and the exact git commit that produced them. Learn it locally
-first, then switch to the company server. **Only your settings file changes. The code does not.**
+This repo sets up your laptop to log every experiment you run to the company MLflow server at
+<https://mlflow.quantumstreetai.com>, and shows all the ways to use MLflow, with working examples.
 
 | File | What it does |
 |---|---|
-| `setup_mlflow.py` | One-time setup. Writes your private `~/.mlflow/settings.ini` (server URL, experiment name, login) and tests the connection. |
-| `train.py` | Example training script. Reads the settings file and logs one run to MLflow. Copy this pattern into your own projects. |
+| `setup_mlflow.py` | One-time setup. Saves your experiment name and MLflow login in a private file, `~/.mlflow/settings.ini`, and checks that you can log in. |
+| `train.py` | Start here. A complete example run that logs everything MLflow can record: params, metrics, plots, tables, files, datasets, the model and the git commit. |
+| `mlflow_use_cases.py` | Next steps: autologging, notebooks, hyperparameter tuning, the Model Registry, automatic evaluation and backtests. See [More use cases](#more-use-cases-mlflow_use_casespy). |
 | `requirements.txt` | Python packages needed. |
 
-## 0. Install (once)
+## 1. Install (once)
 
-Use Python 3.10 – 3.13.
+Use Python 3.10 to 3.13.
 
 ```bash
-git clone <this repo> && cd ML-flow
+git clone https://github.com/sandra-equbot/mlflow-test.git && cd mlflow-test
 python -m venv .venv
 # Windows:   .venv\Scripts\activate
 # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Stage 1: Log locally (learn without affecting anyone else)
+## 2. Connect to the server (once)
 
-1. Start an MLflow server on your laptop. Keep this terminal open:
-   ```bash
-   mlflow server --backend-store-uri sqlite:///mlflow.db --port 5000
-   ```
-2. In a second terminal (with the venv activated), point your settings at it:
-   ```bash
-   python setup_mlflow.py local
-   ```
-3. Run the example and open <http://127.0.0.1:5000> to see your run:
-   ```bash
-   python train.py
-   ```
+Ask the MLflow admin for your username and password, then run:
 
-Experiment freely: change `n_estimators`, add `mlflow.log_param` and `mlflow.log_metric` calls, and run again.
-Everything stays in `mlflow.db` and `mlartifacts/` on your laptop. Git ignores both.
+```bash
+python setup_mlflow.py
+```
 
-## Stage 2: Log to the company server
+It asks for an **experiment name**: use `yourname-sandbox` while learning, and your project's name for real work.
+It saves your settings only after the login works. Run it again any time to switch experiment.
 
-1. Ask the MLflow admin for a username and password, if the server requires a login.
-2. Switch your settings to the company server:
-   ```bash
-   python setup_mlflow.py remote
-   ```
-3. Run the same script. Your run now appears at <https://mlflow.quantumstreetai.com>:
-   ```bash
-   python train.py
-   ```
+## 3. Log your first run
 
-To go back to local, run `python setup_mlflow.py local`.
+```bash
+python train.py
+```
+
+Open the link it prints, or go to <https://mlflow.quantumstreetai.com> and find your experiment.
+Then try `python mlflow_use_cases.py` and read [More use cases](#more-use-cases-mlflow_use_casespy).
 
 ## Rules `train.py` enforces (and why)
 
@@ -92,12 +80,38 @@ mlflow.log_metric("val_loss", loss, step=epoch) # results, optionally per step
 mlflow.log_artifact("confusion_matrix.png")     # any file
 ```
 
+## More use cases (`mlflow_use_cases.py`)
+
+```bash
+python mlflow_use_cases.py                   # run every section
+python mlflow_use_cases.py tuning registry   # or only some
+```
+
+| Section | What you learn | Use it when |
+|---|---|---|
+| `autolog` | `mlflow.autolog()` logs params, metrics and the model with one line | Every time: it's the easiest way to log everything |
+| `tuning` | An Optuna search where each trial is a child run; `mlflow.search_runs()` returns runs as a DataFrame | Tuning hyperparameters, or building reports from past runs |
+| `registry` | Register a model, version it, mark one version `@champion`, and load it by name from any laptop | A model is good enough for others to use |
+| `evaluate` | `mlflow.models.evaluate()`: standard metrics and plots, champion compared with a baseline | Before promoting a model |
+| `backtest` | Daily equity and drawdown as time-series metrics, per-year Sharpe, plots, and the strategy saved as a custom model | Backtests and forecasting, or any logic that isn't a single sklearn model |
+
+**In notebooks:** copy the `SETUP` cell from the top of `mlflow_use_cases.py` into your notebook and pass
+`tags=TAGS` to every `mlflow.start_run(...)`. Scripts must be committed before they run. In a notebook
+it only warns, and tags the run `git_dirty=true`.
+
+## Team conventions
+
+- **Experiments:** one per project, named `project-name`. For personal tests, use `yourname-sandbox`.
+- **Run names:** say what changed, e.g. `gbm-lr0.05-depth3`, not `run1`.
+- **Always log:** the git commit (automatic with `connect()`), the data period or version as params,
+  and the metric you choose models by.
+- **Registered models:** named `project-model`. Only move `@champion` after `evaluate` beats the current champion.
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `Settings file not found` | Run `python setup_mlflow.py local` (or `remote`). |
-| `Could not reach the server` (local) | The `mlflow server ...` terminal from Stage 1 isn't running. |
-| `Could not reach the server` (remote) | Check your internet or VPN, then re-run `setup_mlflow.py remote` and re-enter your login. |
+| `Settings file not found` | Run `python setup_mlflow.py`. |
+| `Could not connect` / `401` / `403` | Check your internet or VPN, then run `python setup_mlflow.py` again and re-enter your login. |
 | `not a git repository` | Run inside a git clone, or `git init && git add . && git commit -m init`. |
 | Windows: `DLL load failed ... Application Control policy has blocked this file`, or `mlflow` gives "Permission denied" | Windows Smart App Control is blocking files from pip packages. Turn it off (Windows Security → App & browser control → Smart App Control) or ask IT. The setup can't work around it. |

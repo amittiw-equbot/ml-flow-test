@@ -1,11 +1,11 @@
 """
-One-time setup: writes your private MLflow settings file (~/.mlflow/settings.ini)
-that train.py reads, then checks that the tracking server is reachable.
+One-time setup: connects your laptop to the company MLflow server.
 
-    python setup_mlflow.py local     # Stage 1: log to an MLflow server on your own laptop
-    python setup_mlflow.py remote    # Stage 2: log to https://mlflow.quantumstreetai.com
+    python setup_mlflow.py
 
-Run it again any time to switch between local and remote.
+It asks for an experiment name and your MLflow login, saves them in a private settings file
+(~/.mlflow/settings.ini, outside the repo, never committed), and checks that you can log in.
+train.py and mlflow_use_cases.py read that file. Run it again to change experiment or login.
 """
 import argparse
 import configparser
@@ -15,67 +15,57 @@ import sys
 from pathlib import Path
 
 SETTINGS_FILE = Path.home() / ".mlflow" / "settings.ini"
-TRACKING_URIS = {
-    "local": "http://127.0.0.1:5000",
-    "remote": "https://mlflow.quantumstreetai.com",
-}
+SERVER_URL = "https://mlflow.quantumstreetai.com"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("target", choices=TRACKING_URIS, help="where to log experiments")
-    parser.add_argument("--experiment", help="experiment name (asked interactively if omitted)")
+    parser.add_argument("--experiment", help="experiment name (asked if omitted)")
+    parser.add_argument("--url", default=SERVER_URL, help=f"MLflow server (default: {SERVER_URL})")
     args = parser.parse_args()
 
-    tracking_uri = TRACKING_URIS[args.target]
     default_exp = f"{getpass.getuser()}-sandbox"
     experiment = args.experiment or input(f"Experiment name [{default_exp}]: ").strip() or default_exp
 
     settings = configparser.RawConfigParser()
-    settings["mlflow"] = {"tracking_uri": tracking_uri, "experiment_name": experiment}
+    settings["mlflow"] = {"tracking_uri": args.url, "experiment_name": experiment}
+    print("Enter the MLflow login you received from the admin.")
+    username = input("Username: ").strip()
+    if username:
+        settings["mlflow"]["username"] = username
+        settings["mlflow"]["password"] = getpass.getpass("Password (hidden): ")
 
-    if args.target == "remote":
-        print("Enter the MLflow login you received from the admin (leave blank if the server has no login).")
-        username = input("Username: ").strip()
-        if username:
-            settings["mlflow"]["username"] = username
-            settings["mlflow"]["password"] = getpass.getpass("Password (hidden): ")
+    check_connection(args.url, settings["mlflow"])
 
-    # Write the file so that only you can read it (it may hold your password).
+    # Save only after the login works, so that only you can read it (it holds your password).
     SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(SETTINGS_FILE, "w") as f:
         settings.write(f)
     if os.name != "nt":  # On Windows your home folder is already private to you.
         SETTINGS_FILE.parent.chmod(0o700)
         SETTINGS_FILE.chmod(0o600)
-    print(f"\nSaved {SETTINGS_FILE}\n  tracking_uri    = {tracking_uri}\n  experiment_name = {experiment}")
+    print(f"Saved {SETTINGS_FILE}\n  tracking_uri    = {args.url}\n  experiment_name = {experiment}")
+    print("You can now run: python train.py")
 
-    check_connection(tracking_uri, settings["mlflow"])
 
-
-def check_connection(tracking_uri, cfg):
+def check_connection(url, cfg):
     try:
         import mlflow
     except ImportError:
-        sys.exit("\nmlflow is not installed. Run: pip install -r requirements.txt")
+        sys.exit("mlflow is not installed. Run: pip install -r requirements.txt")
 
     if cfg.get("username"):
         os.environ["MLFLOW_TRACKING_USERNAME"] = cfg["username"]
         os.environ["MLFLOW_TRACKING_PASSWORD"] = cfg["password"]
     os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "0")  # fail fast instead of retrying
 
-    print(f"\nChecking connection to {tracking_uri} ...")
+    print(f"Checking login to {url} ...")
     try:
-        mlflow.MlflowClient(tracking_uri).search_experiments(max_results=1)
+        mlflow.MlflowClient(url).search_experiments(max_results=1)
     except Exception as e:
-        print(f"Could not reach the server: {type(e).__name__}: {str(e)[:300]}")
-        if tracking_uri.startswith("http://127.0.0.1"):
-            print("Is the local server running? In another terminal run:\n"
-                  "  mlflow server --backend-store-uri sqlite:///mlflow.db --port 5000")
-        else:
-            print("Check your internet/VPN and your username/password, then run this script again.")
-        sys.exit(1)
-    print("Connected. You can now run: python train.py")
+        print(f"Could not connect: {type(e).__name__}: {str(e)[:300]}")
+        sys.exit("Nothing was saved. Check your internet/VPN and your username/password, then run this again.")
+    print("Connected.")
 
 
 if __name__ == "__main__":
