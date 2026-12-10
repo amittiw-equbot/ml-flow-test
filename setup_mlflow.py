@@ -62,7 +62,7 @@ def check_connection(url, cfg):
     print(f"Checking login to {url} ...")
     try:
         mlflow.MlflowClient(url).search_experiments(max_results=1)
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         print(f"Could not connect: {type(e).__name__}: {str(e)[:300]}")
         sys.exit("Nothing was saved. Check your internet/VPN and your username/password, then run this again.")
     print("Connected.")
