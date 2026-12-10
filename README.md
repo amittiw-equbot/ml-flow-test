@@ -3,8 +3,13 @@
 This repo sets up your laptop to log every experiment you run to the company MLflow server at
 <https://mlflow.quantumstreetai.com>, and shows all the ways to use MLflow, with working examples.
 
+**Easiest: open [`mlflow_onboarding.ipynb`](mlflow_onboarding.ipynb) and run its cells in order.** It does steps 1–3
+below in one place: it installs the packages, saves your login, connects, and logs a test run. Then it walks through
+every use case and shows how to start logging your own repo (copy the notebook into the repo and run Part 1).
+
 | File | What it does |
 |---|---|
+| `mlflow_onboarding.ipynb` | Everything in one notebook: setup, the use cases below, and how to log any repo to its own experiment. |
 | `setup_mlflow.py` | One-time setup. Saves your experiment name and MLflow login in a private file, `~/.mlflow/settings.ini`, and checks that you can log in. |
 | `train.py` | Start here. A complete example run that logs everything MLflow can record: params, metrics, plots, tables, files, datasets, the model and the git commit. |
 | `mlflow_use_cases.py` | Next steps: autologging, notebooks, hyperparameter tuning, the Model Registry, automatic evaluation and backtests. See [More use cases](#more-use-cases-mlflow_use_casespy). |
